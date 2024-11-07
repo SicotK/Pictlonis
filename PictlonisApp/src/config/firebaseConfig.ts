@@ -1,14 +1,16 @@
-// Import the functions you need from the SDKs you need
+// Import des fonctions nécessaires
 import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
+import { initializeAuth } from 'firebase/auth';
+import { getReactNativePersistence} from 'firebase/auth';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getAnalytics, isSupported } from "firebase/analytics";
+import { getDatabase } from "firebase/database";
 
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+// Configuration de Firebase
 const firebaseConfig = {
   apiKey: "AIzaSyBNKMzBqyfghFxVJKPSumuAgyT87F3VqtY",
   authDomain: "pictlonis-67b23.firebaseapp.com",
+  databaseURL: "https://pictlonis-67b23-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "pictlonis-67b23",
   storageBucket: "pictlonis-67b23.appspot.com",
   messagingSenderId: "947722886185",
@@ -16,8 +18,26 @@ const firebaseConfig = {
   measurementId: "G-F2QC54F9PD"
 };
 
-// Initialize Firebase
+// Initialisation de Firebase
 const appFirebase = initializeApp(firebaseConfig);
-const analytics = getAnalytics(appFirebase);
 
-export default appFirebase;
+// Initialisation de Firebase Auth avec AsyncStorage pour la persistance
+const auth = initializeAuth(appFirebase, {
+  persistence: getReactNativePersistence(AsyncStorage)
+});
+
+// Initialisation conditionnelle de Firebase Analytics
+const analytics = isSupported().then((supported) => {
+  if (supported) {
+    return getAnalytics(appFirebase);
+  } else {
+    console.log('Firebase Analytics is not supported in this environment.');
+    return null;
+  }
+});
+
+// Initialisation de Firebase Realtime Database
+const database = getDatabase(appFirebase);
+
+// Exportation des instances Firebase nécessaires
+export { appFirebase, auth, analytics, database };

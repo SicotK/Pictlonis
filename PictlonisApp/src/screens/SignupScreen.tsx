@@ -3,11 +3,11 @@ import { View, Text, TextInput, Button, StyleSheet, Alert } from 'react-native';
 import { getAuth, createUserWithEmailAndPassword } from 'firebase/auth';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../App'; // Assurez-vous d'importer RootStackParamList depuis App.tsx
-import app from '../config/firebaseConfig';
+import { appFirebase } from '../config/firebaseConfig';
 
 type SignupScreenProps = NativeStackScreenProps<RootStackParamList, 'Signup'>;
 
-const auth = getAuth(app);
+const auth = getAuth(appFirebase);
 
 const SignupScreen: React.FC<SignupScreenProps> = ({ navigation }) => {
   const [email, setEmail] = useState<string>('');

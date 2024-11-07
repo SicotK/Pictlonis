@@ -12,6 +12,12 @@ type HomeScreenProps = NativeStackScreenProps<RootStackParamList, 'Home'>;
 const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const [username, setUsername] = useState<string>('');
 
+  const handleStartGame = () => {
+    if (username.trim()) {
+      navigation.navigate('Game', { username });
+    }
+  };
+
   return (
     <View style={styles.container}>
       <Text>Enter your name to start:</Text>
@@ -23,7 +29,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       />
       <Button
         title="Start Game"
-        onPress={() => navigation.navigate('Game', { username })}
+        onPress={handleStartGame}
         disabled={!username}
       />
     </View>
@@ -32,7 +38,14 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  input: { height: 40, borderColor: 'gray', borderWidth: 1, marginTop: 20, width: '80%', paddingHorizontal: 10 },
+  input: { 
+    height: 40, 
+    borderColor: 'gray', 
+    borderWidth: 1, 
+    marginTop: 20, 
+    width: '80%', 
+    paddingHorizontal: 10 
+  },
 });
 
 export default HomeScreen;
