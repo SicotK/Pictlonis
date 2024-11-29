@@ -34,8 +34,13 @@ const GamePlay = ({ route }: any) => {
         // Écouter les dessins en temps réel
         const drawingRef = ref(db, `rooms/${roomId}/drawing`);
         const unsubscribeDrawing = onValue(drawingRef, (snapshot) => {
-            if (snapshot.exists()) {
-                setPath(snapshot.val());
+            const data = snapshot.val();
+            if (data) {
+                // Convertir en tableau si nécessaire
+                const drawingData = Array.isArray(data) ? data : Object.values(data);
+                setPath(drawingData);
+            } else {
+                setPath([]); // Réinitialiser si aucune donnée
             }
         });
 
@@ -54,6 +59,18 @@ const GamePlay = ({ route }: any) => {
     }, [db, roomId]);
 
     const addDrawingAction = (action: string, x?: number, y?: number) => {
+        if (action === 'end') {
+            // Action 'end' ne nécessite pas x et y
+            const drawingRef = ref(db, `rooms/${roomId}/drawing`);
+            push(drawingRef, { action });
+            return;
+        }
+    
+        if (x === undefined || y === undefined) {
+            console.error('Invalid drawing coordinates:', { x, y });
+            return;
+        }
+    
         const drawingRef = ref(db, `rooms/${roomId}/drawing`);
         push(drawingRef, { action, x, y });
     };
@@ -62,17 +79,24 @@ const GamePlay = ({ route }: any) => {
         onStartShouldSetPanResponder: () => true,
         onPanResponderGrant: (e) => {
             const { locationX, locationY } = e.nativeEvent;
-            addDrawingAction('start', locationX, locationY);
+    
+            if (locationX !== undefined && locationY !== undefined) {
+                addDrawingAction('start', locationX, locationY);
+            } else {
+                console.error('Invalid touch coordinates on start:', { locationX, locationY });
+            }
         },
         onPanResponderMove: (e) => {
-            if (isDrawing) {
-                const { locationX, locationY } = e.nativeEvent;
+            const { locationX, locationY } = e.nativeEvent;
+    
+            if (locationX !== undefined && locationY !== undefined) {
                 addDrawingAction('move', locationX, locationY);
+            } else {
+                console.error('Invalid touch coordinates on move:', { locationX, locationY });
             }
         },
         onPanResponderRelease: () => {
             addDrawingAction('end');
-            setIsDrawing(false);
         },
     });
 
@@ -93,7 +117,8 @@ const GamePlay = ({ route }: any) => {
 
             {/* Zone de dessin */}
             <View style={styles.canvas} {...panResponder.panHandlers}>
-                {path.map((p, index) =>
+            {Array.isArray(path) &&
+                path.map((p, index) =>
                     p.action === 'move' && p.x && p.y ? (
                         <View
                             key={index}
