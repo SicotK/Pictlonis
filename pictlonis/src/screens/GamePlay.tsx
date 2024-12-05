@@ -1,22 +1,36 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, PanResponder, FlatList, TextInput, Button, Alert } from 'react-native';
+import {
+    View,
+    Text,
+    StyleSheet,
+    Dimensions,
+    FlatList,
+    TextInput,
+    Button,
+    TouchableOpacity,
+    GestureResponderEvent,
+} from 'react-native';
+import { Path, Svg } from 'react-native-svg';
 import { getAuth } from 'firebase/auth';
 import { getDatabase, ref, push, onValue } from 'firebase/database';
 import app from '../config/firebaseConfig';
+
+const { height, width } = Dimensions.get('window');
 
 const GamePlay = ({ route }: any) => {
     const { roomId } = route.params;
     const db = getDatabase(app);
     const auth = getAuth(app);
 
-    // État pour le dessin
-    const [path, setPath] = useState<any[]>([]);
-    const [isDrawing, setIsDrawing] = useState(false);
-
-    // État pour le chat
+    // États pour le chat
     const [messages, setMessages] = useState<any[]>([]);
     const [message, setMessage] = useState('');
     const [username, setUsername] = useState('');
+
+    // États pour la zone de dessin
+    const [currentPath, setCurrentPath] = useState<string[]>([]);
+    const [paths, setPaths] = useState<{ path: string; color: string }[]>([]);
+    const [currentColor, setCurrentColor] = useState<string>('black');
 
     useEffect(() => {
         const userId = auth.currentUser?.uid;
@@ -31,19 +45,6 @@ const GamePlay = ({ route }: any) => {
             });
         }
 
-        // Écouter les dessins en temps réel
-        const drawingRef = ref(db, `rooms/${roomId}/drawing`);
-        const unsubscribeDrawing = onValue(drawingRef, (snapshot) => {
-            const data = snapshot.val();
-            if (data) {
-                // Convertir en tableau si nécessaire
-                const drawingData = Array.isArray(data) ? data : Object.values(data);
-                setPath(drawingData);
-            } else {
-                setPath([]); // Réinitialiser si aucune donnée
-            }
-        });
-
         // Écouter les messages en temps réel
         const chatRef = ref(db, `rooms/${roomId}/chat`);
         const unsubscribeChat = onValue(chatRef, (snapshot) => {
@@ -53,52 +54,9 @@ const GamePlay = ({ route }: any) => {
         });
 
         return () => {
-            unsubscribeDrawing();
             unsubscribeChat();
         };
     }, [db, roomId]);
-
-    const addDrawingAction = (action: string, x?: number, y?: number) => {
-        if (action === 'end') {
-            // Action 'end' ne nécessite pas x et y
-            const drawingRef = ref(db, `rooms/${roomId}/drawing`);
-            push(drawingRef, { action });
-            return;
-        }
-    
-        if (x === undefined || y === undefined) {
-            console.error('Invalid drawing coordinates:', { x, y });
-            return;
-        }
-    
-        const drawingRef = ref(db, `rooms/${roomId}/drawing`);
-        push(drawingRef, { action, x, y });
-    };
-
-    const panResponder = PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onPanResponderGrant: (e) => {
-            const { locationX, locationY } = e.nativeEvent;
-    
-            if (locationX !== undefined && locationY !== undefined) {
-                addDrawingAction('start', locationX, locationY);
-            } else {
-                console.error('Invalid touch coordinates on start:', { locationX, locationY });
-            }
-        },
-        onPanResponderMove: (e) => {
-            const { locationX, locationY } = e.nativeEvent;
-    
-            if (locationX !== undefined && locationY !== undefined) {
-                addDrawingAction('move', locationX, locationY);
-            } else {
-                console.error('Invalid touch coordinates on move:', { locationX, locationY });
-            }
-        },
-        onPanResponderRelease: () => {
-            addDrawingAction('end');
-        },
-    });
 
     const sendMessage = () => {
         if (message.trim() === '') return;
@@ -106,9 +64,34 @@ const GamePlay = ({ route }: any) => {
         const newMessageRef = ref(db, `rooms/${roomId}/chat`);
         push(newMessageRef, {
             id: `msg_${Date.now()}`,
-            user: username, // Utiliser le username
+            user: username,
             text: message,
         }).then(() => setMessage(''));
+    };
+
+    // Gestion des gestes pour dessiner
+    const onTouchStart = (event: GestureResponderEvent) => {
+        const { locationX, locationY } = event.nativeEvent;
+        const newPoint = `M${locationX.toFixed(0)},${locationY.toFixed(0)} `;
+        setCurrentPath([newPoint]);
+    };
+
+    const onTouchMove = (event: GestureResponderEvent) => {
+        const { locationX, locationY } = event.nativeEvent;
+        const newPoint = `L${locationX.toFixed(0)},${locationY.toFixed(0)} `;
+        setCurrentPath((prevPath) => [...prevPath, newPoint]);
+    };
+
+    const onTouchEnd = () => {
+        setPaths((prevPaths) => [
+            ...prevPaths,
+            { path: currentPath.join(''), color: currentColor },
+        ]);
+        setCurrentPath([]);
+    };
+
+    const clearCanvas = () => {
+        setPaths([]);
     };
 
     return (
@@ -116,27 +99,52 @@ const GamePlay = ({ route }: any) => {
             <Text style={styles.title}>Salle : {roomId}</Text>
 
             {/* Zone de dessin */}
-            <View style={styles.canvas} {...panResponder.panHandlers}>
-            {Array.isArray(path) &&
-                path.map((p, index) =>
-                    p.action === 'move' && p.x && p.y ? (
-                        <View
-                            key={index}
-                            style={{
-                                position: 'absolute',
-                                left: p.x,
-                                top: p.y,
-                                width: 4,
-                                height: 4,
-                                backgroundColor: 'black',
-                                borderRadius: 2,
-                            }}
+            <View
+                style={styles.svgContainer}
+                onTouchStart={onTouchStart}
+                onTouchMove={onTouchMove}
+                onTouchEnd={onTouchEnd}
+            >
+                <Svg height={height * 0.6} width={width}>
+                    {currentPath.length > 0 && (
+                        <Path
+                            d={currentPath.join('')}
+                            stroke={currentColor}
+                            fill="transparent"
+                            strokeWidth={2}
+                            strokeLinejoin="round"
+                            strokeLinecap="round"
                         />
-                    ) : null
-                )}
+                    )}
+                    {paths.map((pathObj, index) => (
+                        <Path
+                            key={`path-${index}`}
+                            d={pathObj.path}
+                            stroke={pathObj.color}
+                            fill="transparent"
+                            strokeWidth={2}
+                            strokeLinejoin="round"
+                            strokeLinecap="round"
+                        />
+                    ))}
+                </Svg>
             </View>
 
-            {/* Chat */}
+            {/* Boutons pour gérer la couleur et effacer */}
+            <View style={styles.colorSelectorContainer}>
+                {['red', 'green', 'yellow', 'purple', 'orange', 'blue', 'black'].map(
+                    (color) => (
+                        <TouchableOpacity
+                            key={color}
+                            style={[styles.colorButton, { backgroundColor: color }]}
+                            onPress={() => setCurrentColor(color)}
+                        />
+                    )
+                )}
+                <Button title="Effacer" onPress={clearCanvas} color="#FF6347" />
+            </View>
+
+            {/* Zone de chat */}
             <FlatList
                 data={messages}
                 keyExtractor={(item) => item.id}
@@ -169,12 +177,13 @@ const styles = StyleSheet.create({
         fontWeight: 'bold',
         marginBottom: 16,
     },
-    canvas: {
-        flex: 1,
+    svgContainer: {
+        height: height * 0.5,
+        width,
+        borderColor: 'black',
+        backgroundColor: 'white',
         borderWidth: 1,
-        borderColor: '#ccc',
-        position: 'relative',
-        marginBottom: 16,
+        marginBottom: 10,
     },
     chat: {
         flex: 1,
@@ -186,6 +195,17 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         paddingHorizontal: 8,
         marginVertical: 8,
+    },
+    colorSelectorContainer: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        marginBottom: 10,
+    },
+    colorButton: {
+        width: 30,
+        height: 30,
+        borderRadius: 15,
+        marginHorizontal: 5,
     },
 });
 
