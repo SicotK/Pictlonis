@@ -30,14 +30,14 @@ Pictionis est une application mobile multi-plateformes (**Android/iOS**) inspir�
 
 ## Installation
 
-1. Clonez le dépôt Git du projet :
+1. Il faut se mettre au bon endroit dans le projet : 
    ```bash
 
    cd pictionis
    ```
 2. Installez les dépendances nécessaires :
    ```bash
-   npm install
+   npm i 
    ```
 3. Configurez Firebase :
    - Créez un projet dans la console Firebase.
