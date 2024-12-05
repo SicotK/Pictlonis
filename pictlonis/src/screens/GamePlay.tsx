@@ -32,8 +32,9 @@ const GamePlay = ({ route }: any) => {
     const [paths, setPaths] = useState<{ path: string; color: string }[]>([]);
     const [currentColor, setCurrentColor] = useState<string>('black');
 
+
     useEffect(() => {
-        const userId = auth.currentUser?.uid;
+        const userId = auth.currentUser?.uid; //Recupère l'id du user actuel 
 
         // Récupérer le username
         if (userId) {
@@ -54,9 +55,10 @@ const GamePlay = ({ route }: any) => {
         });
 
         return () => {
-            unsubscribeChat();
+            unsubscribeChat(); 
         };
     }, [db, roomId]);
+*
 
     const sendMessage = () => {
         if (message.trim() === '') return;
@@ -76,6 +78,7 @@ const GamePlay = ({ route }: any) => {
         setCurrentPath([newPoint]);
     };
 
+    
     const onTouchMove = (event: GestureResponderEvent) => {
         const { locationX, locationY } = event.nativeEvent;
         const newPoint = `L${locationX.toFixed(0)},${locationY.toFixed(0)} `;

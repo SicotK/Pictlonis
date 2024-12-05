@@ -7,6 +7,7 @@ const GameLobby = ({ navigation }: any) => {
     const [roomCode, setRoomCode] = useState('');
     const db = getDatabase(app);
 
+    // Création d'une salle de jeu
     const createRoom = () => {
         // Générer un code de salle de 6 caractères
         const generateRoomCode = () => {
@@ -48,12 +49,15 @@ const GameLobby = ({ navigation }: any) => {
             });
     };
 
+    //Fonction pour rejoindre une salle existante
     const joinRoom = () => {
         if (!roomCode.trim()) {
+            //Verifie si un code de salle a bien été créé
             Alert.alert('Erreur', 'Veuillez entrer un code de salle.');
             return;
         }
 
+        // Vérifier si le code existe déjà dans la base de données
         const roomRef = ref(db, `rooms/${roomCode}`);
         get(roomRef)
             .then((snapshot) => {
